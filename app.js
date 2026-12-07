@@ -820,7 +820,7 @@ async function health() {
     const r = await fetch('/api/health'); const j = await r.json();
     serverOK = j.store; hasServer = true; hasGemini = !!j.gemini;
     $('btnPass').hidden = !j.passcode;
-    $('status').innerHTML = `<span>실거래가 API <b>${j.rentApi ? '연결됨' : '미설정'}</b></span><span>사업 저장소 <b>${j.store ? '연결됨' : '브라우저 저장'}</b></span>${j.passcode ? `<span>접근코드 <b>${pass() ? '입력됨' : '필요'}</b></span>` : ''}`;
+    $('status').innerHTML = `<span>실거래가 API <b>${j.rentApi ? '연결됨' : '미설정'}</b></span><span>사업 저장소 <b>${j.store ? '연결됨' : '브라우저 저장'}</b></span><span>V월드 <b>${j.vworld ? '연결됨' : '미설정'}</b></span>${j.passcode ? `<span>접근코드 <b>${pass() ? '입력됨' : '필요'}</b></span>` : ''}`;
   } catch (e) { serverOK = false; $('status').innerHTML = '서버 없음 — 계산은 되고, 저장은 이 브라우저에 합니다.'; }
 }
 
@@ -1660,7 +1660,7 @@ function scoreAll(site = SITE) {   // site: { parcels, detail } — 화면의 SI
   const jg = ps.map(p => p.jiga).filter(v => v > 0).sort((a, b) => a - b);
   const rank = v => jg.length > 1 ? jg.findIndex(x => x >= v) / (jg.length - 1) : 0.5;
   ps.forEach(p => {
-    const d = SITE_.detail[p.pnu] || {}, zone = d.zone1 || p.zone, jm = d.jimok ? d.jimok.slice(0, 1) : p.jimok;
+    const d = SITE_.detail[p.pnu] || {}, zone = d.zone1 || p.zone, jm = d.jmCode || (d.jimok ? d.jimok.slice(0, 1) : p.jimok);   // jmCode: 지목 부호(공장용지→장, 주차장→주)
     const parts = [], add = (n, s, m, t) => { if (m === 0) return; parts.push({ n, s: r1(s), m: m === null ? null : r1(m), t }); };   // 비중 0인 기본 항목은 빼고 보여 줌
     add('용도지역', bm.zone * zoneLv(zone, w.lv.zone) / 100, bm.zone, zone || '미확인');
     const need = needArea(zone), q = p.area / need;
@@ -1875,7 +1875,7 @@ async function stForm() {
 <div class="f"><label for="stLawd">시군</label><div><select id="stLawd">${stLawd() ? '' : '<option value="" selected>시군을 고르세요 (강원 18개 시군)</option>'}${GW.map(g => `<option value="${g[0]}"${g[0] === stLawd() ? ' selected' : ''}>${g[1]}</option>`).join('')}</select></div>${same ? '' : `<small class="eok" style="text-align:left">사업 개요는 ${(GW.find(g => g[0] === S.meta.lawd) || [])[1]} · 사업지를 넣으면 ${name}으로 바뀝니다</small>`}</div>
 <div class="f"><label for="stUmd">${name} 읍면동 (중심)</label><div><select id="stUmd"><option value="">시군 중심 (시청·군청 부근)</option>${opts.map(o => `<option${o === cur ? ' selected' : ''}>${o}</option>`).join('')}</select></div></div>
 <div class="f"><label for="stAddr">또는 주소로 중심 잡기</label><div style="display:flex;gap:6px"><input id="stAddr" placeholder="${name} 뒤 주소 (예: ○○동 123-4)" value="${same ? (S.meta.addr || '').replace(/"/g, '') : ''}"><button class="btn" id="stGeo" type="button">찾기</button></div></div>
-<div class="f"><label for="stR">찾을 반경</label><div><select id="stR">${[300, 500, 800, 1000, 1500].map(v => `<option value="${v}"${v === ST.r ? ' selected' : ''}>${v >= 1000 ? v / 1000 + 'km' : v + 'm'}</option>`).join('')}</select></div></div>
+<div class="f"><label for="stR">찾을 범위</label><div><select id="stR">${[300, 500, 800, 1000, 1500].map(v => `<option value="${v}"${ST.scope !== 'emd' && v === ST.r ? ' selected' : ''}>반경 ${v >= 1000 ? v / 1000 + 'km' : v + 'm'}</option>`).join('')}<option value="emd"${ST.scope === 'emd' ? ' selected' : ''}>고른 읍면동 전체</option></select></div>${ST.scope === 'emd' ? '<small class="eok" style="text-align:left">읍면동 경계 안 필지를 모두 받습니다. 넓은 읍·면은 30초 넘게 걸릴 수 있어요</small>' : ''}</div>
 <div class="f"><label for="stHH">목표 세대수</label><div class="unit"><input id="stHH" inputmode="numeric" value="${ST.hh || curHH()}"><span>세대</span></div></div>
 <div class="f"><label for="stZone">용도지역</label><div><select id="stZone"><option value="res"${ST.zone === 'res' ? ' selected' : ''}>주거지역만</option><option value="resplus"${ST.zone === 'resplus' ? ' selected' : ''}>주거 + 관리·녹지</option><option value="all"${ST.zone === 'all' ? ' selected' : ''}>전체</option></select></div></div>
 <div class="f"><label for="stJiga">공시지가 상한 (0이면 제한 없음)</label><div class="unit"><input id="stJiga" inputmode="numeric" value="${NUMF(ST.maxJiga)}" data-num="1"><span>원/㎡</span></div></div>
@@ -1886,6 +1886,10 @@ async function stCenter() {
   const umd = $('stUmd') ? $('stUmd').value : '';
   if (umd && emdList) {
     const x = emdList.find(e => e.name === umd);
+    if (x && $('stR') && $('stR').value === 'emd' && x.cd) {   // 읍면동 전체: 경계 범위 가운데를 중심으로
+      const b = x.bbox, lat = b ? (b[1] + b[3]) / 2 : x.lat, lng = b ? (b[0] + b[2]) / 2 : x.lng;
+      return { lat, lng, label: `${umd} 전체`, emd: x.cd, bbox: b, w: x.w, h: x.h };
+    }
     if (x) {
       const big = (x.w || 0) > 3000 || (x.h || 0) > 3000, o = GW_XY[stLawd()];
       // 넓은 읍·면·동은 경계 가운데가 산이나 농지일 수 있음 → 그 안에 시청·군청이 있으면 그 부근(시가지)을 중심으로
@@ -1898,15 +1902,24 @@ async function stCenter() {
   return { lat, lng, label: umd ? `${umd} (중심 좌표를 몰라 시군 중심 사용)` : '시군 중심' };
 }
 async function stRun(center) {
-  const box = $('stMsg'); ST.r = +$('stR').value; ST.hh = numOf($('stHH')); stSave();
-  SITE = { center, parcels: [], detail: {}, picked: new Set(), demo: false };
-  box.innerHTML = `<span class="spin"></span>${center.label} 반경 ${ST.r}m 필지·용도지역을 V월드에서 받는 중…`;
+  const box = $('stMsg'), rv = $('stR').value; ST.hh = numOf($('stHH'));
+  if (rv === 'emd') ST.scope = 'emd'; else { ST.scope = 'r'; ST.r = +rv || ST.r || 500; }
+  stSave();
+  const emd = center.emd || '';   // 읍면동 코드(8자리)가 있으면 그 읍면동 전체, 없으면(지도 클릭·주소·다른 탭에서 넘어옴) 반경
+  SITE = { center, parcels: [], detail: {}, picked: new Set(), demo: false, emd: emd ? { code: emd, bbox: center.bbox } : null };
+  box.innerHTML = emd ? `<span class="spin"></span>${center.label} 필지·용도지역을 V월드에서 받는 중… (넓은 읍·면은 30초 넘게 걸릴 수 있어요)`
+    : `<span class="spin"></span>${center.label} 반경 ${ST.r}m 필지·용도지역을 V월드에서 받는 중…`;
   try {
-    const j = await api(`/api/vworld?op=parcels&lat=${center.lat}&lng=${center.lng}&r=${ST.r}&minArea=300`);
+    const jm = encodeURIComponent(ST.jm.join(','));
+    const j = await api(emd ? `/api/vworld?op=parcels&emd=${emd}&minArea=300&jm=${jm}` : `/api/vworld?op=parcels&lat=${center.lat}&lng=${center.lng}&r=${ST.r}&minArea=300&jm=${jm}`);
     SITE.parcels = j.parcels;
-    box.innerHTML = `필지 ${n0(j.scanned)}개를 받아 300㎡ 이상 ${n0(j.parcels.length)}개를 평가했습니다.${j.truncated ? ' <b>필지가 많아 일부만 받았습니다. 반경을 줄이세요.</b>' : ''}${center.big ? ' <b>넓은 읍·면이라 경계 가운데가 시가지가 아닐 수 있습니다.</b>' : ''} 지도의 빈 곳을 누르면 그곳을 중심으로 다시 찾습니다.`;
+    if (j.emd) SITE.emd = j.emd;
+    const dr = j.dropped || {}, cut = dr.over ? ` <b>후보가 많아 고른 지목·넓은 땅 순으로 ${n0(j.parcels.length)}개만 받았습니다 (조건에 맞는 땅 ${n0(j.parcels.length + dr.over)}개).</b>` : '';
+    box.innerHTML = emd
+      ? `${center.label.replace(/ 전체$/, '')} 필지 ${n0(j.scanned)}개를 받아 도로·하천 등(${n0(dr.jimok || 0)}개)과 300㎡ 미만(${n0(dr.small || 0)}개)을 빼고 ${n0(j.parcels.length)}개를 평가했습니다.${cut}${j.partial ? ` <b>필지가 아주 많아 V월드에서 일부(${n0(j.total)}개 중 ${n0(j.scanned)}개)만 받았습니다. 반경으로 나눠 찾아보세요.</b>` : ''} 지도의 빈 곳을 누르면 그곳을 중심으로 반경 ${ST.r}m를 다시 찾습니다.`
+      : `필지 ${n0(j.scanned)}개를 받아 300㎡ 이상 ${n0(j.parcels.length)}개를 평가했습니다.${j.truncated ? ' <b>필지가 많아 일부만 받았습니다. 반경을 줄이세요.</b>' : ''}${center.big ? ' <b>넓은 읍·면이라 경계 가운데가 시가지가 아닐 수 있습니다.</b>' : ''} 지도의 빈 곳을 누르면 그곳을 중심으로 다시 찾습니다.`;
   } catch (e) {
-    SITE.parcels = demoParcels(center.lat, center.lng, ST.r); SITE.demo = true;
+    SITE.parcels = demoParcels(center.lat, center.lng, emd ? Math.max(center.w || 0, center.h || 0, 1000) / 2 : ST.r); SITE.demo = true;
     box.innerHTML = `<b style="color:var(--mag)">예시 필지입니다(실제 땅 아님).</b> ${!hasServer || !e.status ? 'V월드 조회는 정식 사이트(배포 후)에서만 됩니다.' : e.status === 501 ? '서버에 V월드 인증키(VWORLD_KEY)가 없습니다.' : 'V월드 조회 실패: ' + e.message} 화면 사용법을 확인하는 용도로만 쓰세요.`;
   }
   scoreAll(); stDraw();
@@ -1945,7 +1958,9 @@ function stDraw() {
   const W = Math.max(300, $('stMap').clientWidth || 600), H = Math.min(600, Math.max(380, Math.round(W * 0.68)));
   const base = SITE.demo ? 'off' : (ST.base || 'white');
   // 반경 원이 화면 짧은 변에 들어오도록 확대 단계(소수) 결정
-  const z0 = Math.log2(156543.03392 * Math.cos(c.lat * Math.PI / 180) * Math.min(W, H) / (2.15 * ST.r));
+  const eb = SITE.emd && SITE.emd.bbox, cosL = Math.cos(c.lat * Math.PI / 180);   // 읍면동 전체: 경계 범위가 화면에 들어오게
+  const z0 = eb ? Math.log2(156543.03392 * cosL / Math.max((eb[2] - eb[0]) * 111320 * cosL / (W * 0.92), (eb[3] - eb[1]) * 110540 / (H * 0.92), 0.05))
+    : Math.log2(156543.03392 * cosL * Math.min(W, H) / (2.15 * ST.r));
   const z = Math.max(9, Math.min(19, z0 + (SITE.zAdj || 0))), vc = SITE.vc || c;   // 확대 보정·보기 중심 (지도 버튼·휠·끌기)
   SITE.zAdj = z - z0;
   const mpp = 156543.03392 * Math.cos(c.lat * Math.PI / 180) / 2 ** z, cx = mx(vc.lng, z), cy = my(vc.lat, z);
@@ -1961,7 +1976,10 @@ function stDraw() {
   } else {
     SITE.parcels.forEach(p => { if (!top.includes(p)) g += `<polygon points="${p.ring.map(q => `${X(q[0]).toFixed(1)},${Y(q[1]).toFixed(1)}`).join(' ')}" fill="var(--soft)" stroke="var(--line)" stroke-width=".5" data-pk="${p.pnu}" style="cursor:pointer"/>`; });
   }
-  g += `<circle cx="${X(c.lng)}" cy="${Y(c.lat)}" r="${ST.r / mpp}" fill="none" stroke="var(--navy)" stroke-width="1.5" stroke-dasharray="6 5" opacity=".7"/>`;
+  if (SITE.emd) {   // 읍면동 경계 (없으면 범위 사각형)
+    const er = SITE.emd.ring && SITE.emd.ring.length ? SITE.emd.ring : eb ? [[eb[0], eb[1]], [eb[2], eb[1]], [eb[2], eb[3]], [eb[0], eb[3]]] : [];
+    if (er.length) g += `<polygon points="${er.map(q => `${X(q[0]).toFixed(1)},${Y(q[1]).toFixed(1)}`).join(' ')}" fill="none" stroke="var(--navy)" stroke-width="2" stroke-dasharray="7 5" opacity=".75" style="pointer-events:none"/>`;
+  } else g += `<circle cx="${X(c.lng)}" cy="${Y(c.lat)}" r="${ST.r / mpp}" fill="none" stroke="var(--navy)" stroke-width="1.5" stroke-dasharray="6 5" opacity=".7"/>`;
   // 후보 필지: 점수 색으로 진하게, 테두리 두껍게
   top.slice().reverse().forEach(p => {
     const pk = SITE.picked.has(p.pnu), col = pCol(p.score), pts = p.ring.map(q => `${X(q[0]).toFixed(1)},${Y(q[1]).toFixed(1)}`).join(' ');
@@ -2037,6 +2055,8 @@ function stCalc() {
 }
 document.addEventListener('click', async e => {
   const t = e.target;
+  if (t.id === 'stFind' && $('stR') && $('stR').value === 'emd' && !($('stUmd') || {}).value) { toast('「고른 읍면동 전체」는 읍면동을 먼저 고르세요.'); $('stUmd') && $('stUmd').focus(); return; }
+  if (t.id === 'stFind' && $('stR') && $('stR').value === 'emd' && !(emdList || []).some(x => x.name === $('stUmd').value && x.cd)) { toast('이 읍면동의 경계 정보를 받지 못해 전체 조회를 할 수 없습니다. 반경으로 찾아 주세요.'); return; }
   if (t.id === 'stFind') { const c = await stCenter(); if (!c) { toast('먼저 시군을 고르세요. 강원 18개 시군 어디든 찾을 수 있고, 한꺼번에 보려면 아래 「강원 전체 탐색」을 쓰세요.'); $('stLawd') && $('stLawd').focus(); return; } stRun(c); }
   if (t.id === 'stGeo') {
     const a = $('stAddr').value.trim(), name = (GW.find(g => g[0] === stLawd()) || [])[1];
@@ -2306,6 +2326,7 @@ const PUB_F = Object.assign({ goGun: -1, goJm: ['대', '잡종지', '전', '답'
 if (!PUB_F.v2) { PUB_F.guLawd = 'all'; PUB_F.v2 = 1; }
 if (!PUB_F.v3) { if (!PUB_F.guOwn.includes('국유지')) PUB_F.guOwn.push('국유지'); PUB_F.v3 = 1; }   // 국유지 분석: 국유지도 기본으로   // 예전 기본값(춘천) → 강원 전체
 const pubSave = () => store.set('fs-pub', PUB_F);
+const guRn = () => PUB_F.guR === 'emd' ? 700 : (+PUB_F.guR || 700);   // 시·군유지 반경(m) — 「읍면동 전체」면 강원 전체 탐색은 700m
 const JM_BAD = /도로|하천|구거|제방|유지|공원|묘지|철도|수도용지|사적지|종교용지/;
 const gunOf = addr => { const g = GW.find(([, n]) => String(addr).startsWith(n)); return g ? g[0] : ''; };
 async function pubLoad(kind) {
@@ -2709,12 +2730,12 @@ async function guRunAll() {
     const code = codes[i], name = GW[i][1], [lat, lng] = GW_XY[code];
     const m = $('guMsg'); if (m) m.innerHTML = `<span class="spin"></span>${name} 시·군유지 찾는 중 (${i + 1}/18) · 지금까지 ${n0(all.length)}필지`;
     try {
-      const [j] = await Promise.all([api(`/api/vworld?op=own&lat=${lat}&lng=${lng}&r=${F.guR}`), emdOf(code).catch(() => null)]);   // 읍면동 이름(카드·표)용 목록도 함께
+      const [j] = await Promise.all([api(`/api/vworld?op=own&lat=${lat}&lng=${lng}&r=${guRn()}`), emdOf(code).catch(() => null)]);   // 읍면동 이름(카드·표)용 목록도 함께
       j.list.forEach(x => { x.gun = name; x.code5 = code; all.push(x); });
       Object.entries(j.counts || {}).forEach(([k, v]) => { counts[k] = (counts[k] || 0) + v; });
     } catch (e) { fails.push(name); if (!hasServer || !e.status) { if ($('guMsg')) $('guMsg').textContent = '공유지 찾기는 정식 사이트(배포 후)에서만 됩니다.'; break; } }
   }
-  PUB.gu.list = { all: true, list: all, counts, total: Object.values(counts).reduce((a, v) => a + v, 0), r: +F.guR, partial: guStop || fails.length > 0, note: fails.length ? `${fails.join('·')} 받지 못함` : guStop ? '중간에 멈춤' : '' };
+  PUB.gu.list = { all: true, list: all, counts, total: Object.values(counts).reduce((a, v) => a + v, 0), r: guRn(), partial: guStop || fails.length > 0, note: fails.length ? `${fails.join('·')} 받지 못함` : guStop ? '중간에 멈춤' : '' };
   if (btn) btn.disabled = false;
   guDraw();
 }
@@ -2739,11 +2760,11 @@ async function guDraw() {
 <div class="grid3" style="align-items:end">
 <div class="f"><label for="guLawd">시군</label><div><select id="guLawd"><option value="all"${isAll ? ' selected' : ''}>강원 전체 (18개 시군)</option>${GW.map(([c, n]) => `<option value="${c}"${c === code ? ' selected' : ''}>${n}</option>`).join('')}</select></div></div>
 <div class="f"${isAll ? ' hidden' : ''}><label for="guUmd">읍면동 (중심)</label><div><select id="guUmd"><option value="">${name}청 부근</option>${(guEmd[code] || []).map(u => `<option value="${u.cd}"${u.cd === F.guUmd ? ' selected' : ''}>${u.name}</option>`).join('')}</select></div></div>
-<div class="f"><label for="guR">반경${isAll ? ' (시군마다 시청·군청 중심)' : ''}</label><div><select id="guR">${[500, 700, 1000, 1500].map(r => `<option value="${r}"${+F.guR === r ? ' selected' : ''}>${r >= 1000 ? r / 1000 + 'km' : r + 'm'}</option>`).join('')}</select></div></div>
+<div class="f"><label for="guR">${isAll ? '반경 (시군마다 시청·군청 중심)' : '찾을 범위'}</label><div><select id="guR">${[500, 700, 1000, 1500].map(r => `<option value="${r}"${guRn() === r && (isAll || F.guR !== 'emd') ? ' selected' : ''}>반경 ${r >= 1000 ? r / 1000 + 'km' : r + 'm'}</option>`).join('')}${isAll ? '' : `<option value="emd"${F.guR === 'emd' ? ' selected' : ''}>고른 읍면동 전체</option>`}</select></div></div>
 <div class="f"><label for="guMin">최소 면적</label><div class="unit"><input id="guMin" inputmode="decimal" value="${F.guMin}"><span>㎡</span></div></div>
 </div>
 <fieldset class="jmset"><legend>소유 구분</legend>${OWN_KIND.map(([k, t]) => `<label class="chip"><input type="checkbox" data-guown="${k}"${F.guOwn.includes(k) ? ' checked' : ''}> ${t}</label>`).join('')}</fieldset>
-<div class="row"><button class="btn pri" id="guRun">${isAll ? '강원 18개 시군 공유지 찾기' : '공유지 찾기'}</button><button class="btn" id="guStopBtn" hidden>중지</button><span class="note" id="guMsg" style="margin:0">${R ? `반경 ${R.r}m 안 ${n0(R.total)}필지 중 조건에 맞는 <b>${rows.length}필지</b> (도로·하천 등 제외)${R.counts ? ` · 소유별: ${Object.entries(R.counts).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${n0(v)}`).join(', ')}` : ''}${R.partial ? ` · <b style="color:#b86e00">일부만 받음${R.note ? ' (' + R.note + ')' : ''}</b>` : ''}` : ''}</span></div>
+<div class="row"><button class="btn pri" id="guRun">${isAll ? '강원 18개 시군 공유지 찾기' : '공유지 찾기'}</button><button class="btn" id="guStopBtn" hidden>중지</button><span class="note" id="guMsg" style="margin:0">${R ? `${R.emd ? `${R.emd.name || '읍면동'} 전체` : `반경 ${R.r}m 안`} ${n0(R.total)}필지 중 조건에 맞는 <b>${rows.length}필지</b> (도로·하천 등 제외)${R.counts ? ` · 소유별: ${Object.entries(R.counts).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${n0(v)}`).join(', ')}` : ''}${R.partial ? ` · <b style="color:#b86e00">일부만 받음${R.note ? ' (' + R.note + ')' : ''}</b>` : ''}` : ''}</span></div>
 ${R ? `<div class="pub-map" id="guMap">${R.all ? guAllMap(rows) : guMapHTML(R, rows)}</div>${R.all ? guGunSum(rows) : ''}
 <div class="row" style="margin:8px 0 6px"><button class="btn pri" id="guCheck"${PUB.gu.sel.size ? '' : ' disabled'}>고른 필지 확인 (${PUB.gu.sel.size}/10)</button><span class="note" style="margin:0">지도나 표에서 고르세요.</span></div>
 <div class="scroll" style="max-height:480px"><table class="tbl"><thead><tr><th></th>${R.all ? '<th>시군</th>' : ''}<th>필지 (PNU)</th><th>소유</th><th>지목</th><th class="n">면적</th><th class="n">공유자</th><th>소유권 변동일</th></tr></thead><tbody>${rows.slice(0, 200).map(x => `<tr><td><input type="checkbox" data-gusel="${x.pnu}"${PUB.gu.sel.has(x.pnu) ? ' checked' : ''} aria-label="${x.pnu} 고르기" style="width:18px;min-height:18px"></td>${R.all ? `<td>${x.gun}</td>` : ''}<td>${pnuText(x.pnu)} <button type="button" class="btn sm" data-focus="gu|${x.pnu}" title="지도에서 이 필지를 크게 보기">지도</button></td><td>${x.owner || x.code}</td><td>${x.jimok || '-'}</td><td class="n">${n0(x.area)}㎡</td><td class="n">${x.n || '-'}</td><td>${ymd(x.chg) || '-'}</td></tr>`).join('') || '<tr><td colspan="7">조건에 맞는 공유지가 없습니다. 반경을 넓히거나 최소 면적을 낮추세요.</td></tr>'}</tbody></table></div>` : ''}
@@ -2767,17 +2788,24 @@ function guMapHTML(R, rows) {
   const F = R.list.filter(x => x.ring && x.ring.length).map(x => on.has(x.pnu)
     ? { key: x.pnu, ring: x.ring, fill: col(x), op: PUB.gu.sel.has(x.pnu) ? 0.85 : 0.45, stroke: PUB.gu.sel.has(x.pnu) ? 'var(--ink)' : col(x), w: PUB.gu.sel.has(x.pnu) ? 3 : 1.2, attr: `data-gupk="${x.pnu}" data-ll="${ringC(x.ring || []).lat},${ringC(x.ring || []).lng}"`, title: `${x.owner || ''} ${x.jimok || ''} ${n0(x.area)}㎡` }
     : { ring: x.ring, fill: '#9aa6c2', op: 0.12, stroke: '#9aa6c2', w: 0.5, title: `${x.owner || ''} ${n0(x.area)}㎡ (조건 밖)` });
+  const leg = legendHTML([['var(--mag)', '시·군유지(군유지)'], ['var(--sky)', '도유지'], ['#8a7a2e', '국유지'], ['#9aa6c2', '조건 밖']]);
+  if (R.emd) {   // 읍면동 전체: 경계선을 맨 아래에 그리고 경계 범위에 맞춤
+    const b = R.emd.bbox, er = R.emd.ring && R.emd.ring.length ? R.emd.ring : b ? [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]], [b[0], b[1]]] : null;
+    if (er) F.unshift({ ring: er, fill: 'none', op: 0, stroke: 'var(--navy)', w: 2, title: `${R.emd.name || '읍면동'} 경계` });
+    return pubMap(F, 'gu', { aria: '시·군유지 지도', fit: b, legend: leg });
+  }
   const d = R.r / 110540, e = R.r / (111320 * Math.cos(R.center.lat * Math.PI / 180));
   return pubMap(F, 'gu', { aria: '시·군유지 지도', center: { ...R.center, rm: R.r }, fit: [R.center.lng - e, R.center.lat - d, R.center.lng + e, R.center.lat + d], legend: legendHTML([['var(--mag)', '시·군유지(군유지)'], ['var(--sky)', '도유지'], ['#8a7a2e', '국유지'], ['#9aa6c2', '조건 밖']]) });
 }
 async function guRun() {
   delete PUB_VIEW.gu; PUB_CARD = null;
   const F = PUB_F, code = F.guLawd, u = (guEmd[code] || []).find(x => x.cd === F.guUmd), xy = GW_XY[code];
-  const c = u ? { lat: u.lat, lng: u.lng } : { lat: xy[0], lng: xy[1] };
-  $('guMsg').innerHTML = '<span class="spin"></span>V월드 토지소유정보를 받는 중… (범위를 칸으로 나눠 받아 1~2분 걸릴 수 있어요)';
+  const c = u ? { lat: u.lat, lng: u.lng } : { lat: xy[0], lng: xy[1] }, emd = F.guR === 'emd';
+  if (emd && !u) { $('guMsg').textContent = '「고른 읍면동 전체」는 읍면동을 먼저 고르세요.'; return; }
+  $('guMsg').innerHTML = `<span class="spin"></span>V월드 토지소유정보를 받는 중… (${emd ? `${u.name} 전체를 나눠 받아` : '범위를 칸으로 나눠 받아'} 1~2분 걸릴 수 있어요)`;
   try {
-    const j = await api(`/api/vworld?op=own&lat=${c.lat}&lng=${c.lng}&r=${F.guR}`);
-    PUB.gu.list = { ...j, center: c, r: +F.guR }; PUB.gu.sel.clear(); PUB.gu.addr = {};
+    const j = await api(emd ? `/api/vworld?op=own&emd=${u.cd}` : `/api/vworld?op=own&lat=${c.lat}&lng=${c.lng}&r=${guRn()}`);
+    PUB.gu.list = { ...j, center: j.center || c, r: emd ? 0 : guRn() }; PUB.gu.sel.clear(); PUB.gu.addr = {};
     guDraw();
   } catch (e) { $('guMsg').textContent = !hasServer || !e.status ? '공유지 찾기는 정식 사이트(배포 후)에서만 됩니다.' : e.message; }
 }
@@ -2805,7 +2833,7 @@ document.addEventListener('change', e => {
   const t = e.target;
   if (t.id === 'guLawd') { PUB_F.guLawd = t.value; PUB_F.guUmd = ''; PUB.gu.list = null; PUB.gu.sel.clear(); }
   else if (t.id === 'guUmd') PUB_F.guUmd = t.value;
-  else if (t.id === 'guR') PUB_F.guR = +t.value;
+  else if (t.id === 'guR') PUB_F.guR = t.value === 'emd' ? 'emd' : +t.value;
   else if (t.id === 'guMin') PUB_F.guMin = numOf(t);
   else if (t.dataset && t.dataset.guown) { const k = t.dataset.guown; PUB_F.guOwn = t.checked ? [...new Set([...PUB_F.guOwn, k])] : PUB_F.guOwn.filter(x => x !== k); }
   else if (t.dataset && t.dataset.gusel) { guToggle(t.dataset.gusel, t.checked, t); return; }
@@ -2815,7 +2843,7 @@ document.addEventListener('change', e => {
 });
 function guGunSum(rows) {
   const by = GW.map(([c, n]) => { const L = rows.filter(x => x.gun === n); return { n, cnt: L.length, a: L.reduce((s, x) => s + x.area, 0) }; }), mx_ = Math.max(1, ...by.map(x => x.a));
-  return `<h3 style="font-size:15px;margin:12px 0 6px">시군별 (조건에 맞는 공유지, 시청·군청 반경 ${PUB_F.guR >= 1000 ? PUB_F.guR / 1000 + 'km' : PUB_F.guR + 'm'})</h3><div class="loc-bars" style="max-width:640px">${by.map(x => `<div style="grid-template-columns:4.5em minmax(0,1fr) 8em"><span>${x.n}</span><i style="width:${Math.max(x.a ? 2 : 0, x.a / mx_ * 100)}%;background:var(--mag)"></i><b>${(Math.round(x.a / 1e3) / 10).toLocaleString('ko-KR')}만㎡ · ${x.cnt}</b></div>`).join('')}</div>`;
+  return `<h3 style="font-size:15px;margin:12px 0 6px">시군별 (조건에 맞는 공유지, 시청·군청 반경 ${(PUB.gu.list && PUB.gu.list.r) >= 1000 ? PUB.gu.list.r / 1000 + 'km' : ((PUB.gu.list && PUB.gu.list.r) || guRn()) + 'm'})</h3><div class="loc-bars" style="max-width:640px">${by.map(x => `<div style="grid-template-columns:4.5em minmax(0,1fr) 8em"><span>${x.n}</span><i style="width:${Math.max(x.a ? 2 : 0, x.a / mx_ * 100)}%;background:var(--mag)"></i><b>${(Math.round(x.a / 1e3) / 10).toLocaleString('ko-KR')}만㎡ · ${x.cnt}</b></div>`).join('')}</div>`;
 }
 function guToggle(pnu, on, el) {
   const st = PUB.gu; if (on && st.sel.size >= 10) { if (el) el.checked = false; toast('한 번에 10필지까지 확인할 수 있습니다.'); return; }
