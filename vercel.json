@@ -1,5 +1,7 @@
 {
   "functions": {
-    "api/vworld.js": { "maxDuration": 60 }
+    "api/vworld.js": { "maxDuration": 60 },
+    "api/area.js": { "maxDuration": 60 },
+    "api/trade.js": { "maxDuration": 60 }
   }
 }
