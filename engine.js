@@ -177,15 +177,109 @@
     };
   }
 
-  function run(S) {
+  function runRent(S) {
     const C = cost(S), Rn = rent(S, C), Fd = funding(S, C, Rn), Ev = evaluate(S, C, Rn, Fd);
     return { C, Rn, Fd, Ev };
   }
 
+  // ---------- 분양 ----------
+  // 분양가 상한(주택법 제57조): 택지비 + 건축비(기본형건축비 + 건축비 가산비). 시세형은 3.3㎡당 시세 × 공급면적.
+  const PY = 3.3058;
+  const SALE_DEF = { mode: 'rent', share: 50, price: 'cap', basic: 2328, under: 60, addP: 8, landAddP: 5, mkt: 1500, apply: 100, pDep: 10, pMid: 60, pBal: 30, rate0: 80, unsoldDisc: 10, sellP: 3, pfRate: 5.0, taxP: 0 };
+  function splitUnits(S) {
+    const sl = Object.assign({}, SALE_DEF, S.sale || {});
+    const share = sl.mode === 'sale' ? 1 : sl.mode === 'mix' ? Math.min(1, Math.max(0, sl.share / 100)) : 0;
+    const nS = S.units.map(u => sl.mode === 'sale' ? u.n : Math.round(u.n * share));
+    const nR = S.units.map((u, i) => u.n - nS[i]);
+    const tot = S.units.reduce((a, u) => a + u.s * u.n, 0) || 1;
+    const fS = S.units.reduce((a, u, i) => a + u.s * nS[i], 0) / tot;
+    return { sl, nS, nR, fS };
+  }
+  function sale(S, Cf, sp) {
+    const { sl, nS, fS } = sp, Cy = Math.max(1, S.meta.constr | 0), T = Cy + (S.meta.period | 0);
+    const areaAll = Cf.area || 1;
+    const rows = S.units.map((u, i) => {
+      const landU = Cf.land * (u.s / areaAll) * (1 + sl.landAddP / 100);               // 택지비 + 택지 가산비 (세대 배분: 공급면적 비율)
+      const bldU = (sl.basic * 1000 * u.s + sl.basic * 1000 * sl.under / 100 * u.b) * (1 + sl.addP / 100); // 기본형건축비(지상·지하) + 건축비 가산비
+      const cap = landU + bldU;
+      const mkt = sl.mkt * MAN / PY * u.s;
+      const price = (sl.price === 'mkt' ? mkt : cap) * sl.apply / 100;
+      return { t: u.t, n: nS[i], s: u.s, cap, mkt, price, py: price / (u.s / PY) };
+    });
+    const rev = rows.reduce((a, r) => a + r.price * r.n, 0), hh = nS.reduce((a, b) => a + b, 0);
+    const costS = Cf.TC * fS;                                     // 분양분 사업비 (공급면적 비율)
+    const cf = new Array(T + 1).fill(0), lines = [];
+    const sold0 = rev * sl.rate0 / 100, late = rev * (1 - sl.rate0 / 100) * (1 - sl.unsoldDisc / 100);
+    const tIn = Math.min(T, Cy + 1);
+    for (let t = 1; t <= tIn; t++) {
+      const inc = (t === 1 ? sold0 * sl.pDep / 100 : 0) + (t <= Cy ? sold0 * sl.pMid / 100 / Cy : 0) + (t === tIn ? sold0 * sl.pBal / 100 + late : 0);
+      const out = (t <= Cy ? costS / Cy : 0) + inc * sl.sellP / 100;
+      lines.push({ t, inc, out, net: inc - out });
+    }
+    let bal = 0, interest = 0;                                    // 부족 자금은 PF·사채로 조달했다고 보고 이자 계산
+    lines.forEach(l => { const it = Math.max(0, -bal) * sl.pfRate / 100; l.int = it; interest += it; l.net -= it; bal += l.net; });
+    const pre = lines.reduce((a, l) => a + l.net, 0), tax = Math.max(0, pre) * sl.taxP / 100;
+    if (tax) { lines[lines.length - 1].tax = tax; lines[lines.length - 1].net -= tax; }
+    lines.forEach(l => { cf[l.t] += l.net; });
+    let run_ = 0, peak = 0; lines.forEach(l => { run_ += l.net; peak = Math.max(peak, -run_); });   // 최대 자금 부족액
+    const profit = pre - tax;
+    return { rows, rev, hh, costS, fS, cf, lines, interest, tax, profit, margin: rev ? profit / rev : null, peak, sold0, late, sellCost: lines.reduce((a, l) => a + l.inc * sl.sellP / 100, 0) };
+  }
+
+  // 공급 방식에 따라: 임대만 / 분양만 / 혼합(분양 세대 비율). 혼합이면 임대분은 공급면적 비율로 사업비를 나눠 기존 임대 계산을 그대로 씀.
+  function run(S) {
+    const sp = splitUnits(S);
+    if (sp.sl.mode === 'rent') return runRent(S);
+    const Cf = cost(S);
+    const Sr = JSON.parse(JSON.stringify(S)), fR = 1 - sp.fS;
+    Sr.units.forEach((u, i) => { u.n = sp.nR[i]; });
+    Sr.cost.direct *= fR; Sr.cost.land *= fR; Sr.cost.finCost *= fR; Sr.cost.stdAdd *= fR;
+    // 재원 입력값은 '전체를 임대로 할 때' 기준 → 임대분 공급면적 비율만큼만 임대에 배정 (분양만이면 0)
+    ['gov', 'loc', 'inv', 'loan', 'ink', 'bond'].forEach(k => { Sr.fin[k] *= fR; });
+    const R = runRent(Sr), SL = sale(S, Cf, sp), d = S.eval.disc / 100;
+    const rentOn = sp.nR.some(n => n > 0);
+    const eqR = rentOn ? R.Ev.eq : R.Ev.eq.map(() => 0);
+    const eq = eqR.map((v, t) => v + (SL.cf[t] || 0));
+    let s = 0, payback = null; const cum = eq.map((v, t) => { s += v; if (payback === null && t > R.Ev.Cy && s >= 0) payback = t; return s; });
+    const ALL = { eq, cum, npv: npvAt(eq, d), irr: irr(eq), payback, TC: Cf.TC, hh: Cf.hh, rentNpv: rentOn ? R.Ev.npvEq : 0, rentIrr: rentOn ? R.Ev.irrEq : null, saleNpv: npvAt(SL.cf, d), rentOn, mode: sp.sl.mode };
+    return Object.assign(R, { Cfull: Cf, SL, ALL, split: sp });
+  }
+  const headline = R => R.ALL ? { npv: R.ALL.npv, irr: R.ALL.irr, payback: R.ALL.payback } : { npv: R.Ev.npvEq, irr: R.Ev.irrEq, payback: R.Ev.payback };
+
+  // ---------- 필지 → 개략 사업 규모 ----------
+  // 건폐율·용적률 기본값: 국토의 계획 및 이용에 관한 법률 시행령 제84조·제85조 상한. 실제는 시군 조례·지구단위계획이 우선.
+  const ZONE = [
+    ['제1종전용주거', 50, 100], ['제2종전용주거', 50, 150], ['제1종일반주거', 60, 200], ['제2종일반주거', 60, 250], ['제3종일반주거', 50, 300],
+    ['준주거', 70, 500], ['중심상업', 90, 1500], ['일반상업', 80, 1300], ['근린상업', 70, 900], ['유통상업', 80, 1100],
+    ['전용공업', 70, 300], ['일반공업', 70, 350], ['준공업', 70, 400], ['보전녹지', 20, 80], ['생산녹지', 20, 100], ['자연녹지', 20, 100],
+    ['보전관리', 20, 80], ['생산관리', 20, 80], ['계획관리', 40, 100], ['관리지역', 20, 80], ['농림', 20, 80], ['자연환경보전', 20, 80]
+  ];
+  const zoneRule = name => { const n = String(name || '').replace(/\s|지역/g, ''); return ZONE.find(z => n.includes(z[0])) || null; };
+  // P: { area, jiga(원/㎡), far(%), cover(%, 계획 건폐율), landX(공시지가 배율), unitCost(원/㎡ 연면적), effP(지상연면적 중 주택공급면적 %), underP(지상 대비 지하 %) }
+  function siteScale(S, P) {
+    const gfa = P.area * P.far / 100;                       // 지상 연면적(용적률 산정용)
+    const supply = gfa * P.effP / 100;                      // 주택공급면적 합계
+    const cur = S.units.reduce((a, u) => a + u.s * u.n, 0) || 1;
+    const k = supply / cur;
+    const units = S.units.map(u => ({ ...u, n: Math.max(0, Math.round(u.n * k)) }));
+    const under = gfa * P.underP / 100, hh = units.reduce((a, u) => a + u.n, 0);
+    units.forEach(u => { u.b = hh ? +(under / hh).toFixed(1) : u.b; });
+    const floors = Math.max(1, Math.ceil(P.far / Math.max(1, P.cover)));
+    const land = P.area * P.jiga * P.landX;
+    const direct = (gfa + under) * P.unitCost;
+    return { gfa, supply, under, hh, units, floors, land, direct, k };
+  }
+
   function sensitivity(S) {
-    const base = run(S).Ev;
+    const pick = r => { const h = headline(r); return { npvEq: h.npv, irrEq: h.irr }; };
+    const base = pick(run(S));
     const clone = () => JSON.parse(JSON.stringify(S));
+    const isSale = S.sale && S.sale.mode && S.sale.mode !== 'rent';
     const tests = [
+      ...(isSale ? [
+        ['분양가 ±10%', x => { x.sale.apply *= 0.9; }, x => { x.sale.apply *= 1.1; }],
+        ['초기 분양률 ±15%p', x => { x.sale.rate0 = Math.max(0, x.sale.rate0 - 15); }, x => { x.sale.rate0 = Math.min(100, x.sale.rate0 + 15); }]
+      ] : []),
       ['공사비 ±10%', x => { x.cost.direct *= 1.1; }, x => { x.cost.direct *= 0.9; }],
       ['임대료 ±10% (시세)', x => { x.units.forEach(u => { u.mkt *= 0.9; u.sd *= 0.9; u.sm *= 0.9; u.cd *= 0.9; u.cm *= 0.9; }); }, x => { x.units.forEach(u => { u.mkt *= 1.1; u.sd *= 1.1; u.sm *= 1.1; u.cd *= 1.1; u.cm *= 1.1; }); }],
       ['금리 ±1%p (기금·사채)', x => { x.fin.loanRate += 1; x.fin.bondRate += 1; }, x => { x.fin.loanRate = Math.max(0, x.fin.loanRate - 1); x.fin.bondRate = Math.max(0, x.fin.bondRate - 1); }],
@@ -196,11 +290,11 @@
     return {
       base, rows: tests.map(([name, worse, better]) => {
         const a = clone(); worse(a); const b = clone(); better(b);
-        const ra = run(a).Ev, rb = run(b).Ev;
+        const ra = pick(run(a)), rb = pick(run(b));
         return { name, low: ra.npvEq, high: rb.npvEq, irrLow: ra.irrEq, irrHigh: rb.irrEq };
       })
     };
   }
 
-  G.FE = { run, sensitivity, cost, rent, funding, evaluate, irr, npvAt, unitPrice, TONG, HAPPY, DUTY, TYPE_NAME, STD, M, MAN };
+  G.FE = { run, runRent, sale, splitUnits, headline, siteScale, zoneRule, ZONE, SALE_DEF, PY, sensitivity, cost, rent, funding, evaluate, irr, npvAt, unitPrice, TONG, HAPPY, DUTY, TYPE_NAME, STD, M, MAN };
 })(typeof window !== 'undefined' ? window : globalThis);

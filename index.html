@@ -1,9 +1,10 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <!DOCTYPE html>
 <html lang="ko">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>강원개발공사 공공임대 사업성 분석</title>
+<title>공공주택 사업성 분석</title>
 <meta name="robots" content="noindex,nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=Red+Hat+Display:wght@700;800&display=swap" rel="stylesheet">
@@ -120,7 +121,8 @@ svg text{font:12px "IBM Plex Sans KR",sans-serif;fill:var(--mute);paint-order:st
 .res{top:72px}
 /* 아래에 전체 너비 패널(민감도·운영수지표)이 있는 탭에서는 결과 패널이 그 위를 덮지 않게 고정 해제 */
 .view:has(> .panel[style*="grid-column:1/-1"]) > .res{position:static}
-.stepnav{grid-column:1/-1;display:flex;justify-content:space-between;gap:10px;margin-top:4px}
+.stepnav{display:flex;justify-content:space-between;gap:10px;margin-top:20px}
+.view:not(.on)+.stepnav{display:none}
 .stepnav .btn{min-height:48px;padding:0 20px}.stepnav .nx{margin-left:auto}
 .btn{transition:transform .12s,box-shadow .2s,background .2s,border-color .2s}
 .btn:active{transform:scale(.97)}
@@ -227,23 +229,221 @@ input,select,.btn{border-radius:6px}
 #tip.on{opacity:1}
 .track i{cursor:default}.track i:hover,.track i:focus{filter:brightness(1.12);outline:2px solid var(--ink);outline-offset:-2px}
 .fig rect.hov{fill:transparent}.fig rect.hov:hover{fill:color-mix(in srgb,var(--sky) 12%,transparent)}
+/* 단계 탭(1~7)과 분석 도구 탭 구분 */
+.tabs .tabsep{flex:0 0 auto;align-self:center;width:1px;height:26px;background:#4a64a8;margin:0 6px 0 10px}
+.tabs .tablbl{flex:0 0 auto;align-self:center;font-size:12px;letter-spacing:.04em;color:#9fb0d8;margin-right:4px;white-space:nowrap}
+.tabs button.tool{background:transparent;color:#c9d3ec;box-shadow:inset 0 0 0 1px #3a5396;border-radius:999px;min-height:34px;align-self:center;margin-bottom:5px;padding:0 14px;font-size:14px}
+.tabs button.tool:hover:not([aria-selected=true]){background:#1a3270;color:#fff}
+.tabs button.tool[aria-selected=true]{background:#fff;color:var(--navy);box-shadow:none}
+#projName::placeholder{color:#8ea0cc}
+#stMap polygon.cand.hl{stroke:#0b1424;stroke-width:4;fill-opacity:.85}
+#stMap polygon.cand:hover{fill-opacity:.8}
+#stMap .badge:hover circle{stroke-width:4}
+#stTbl tr[data-row]:hover td{background:color-mix(in srgb,var(--sky) 8%,transparent)}
+/* 사업지 평가: 항목별 점수/만점 */
+#stTbl td:nth-child(6),#gwTbl td:nth-child(6),#stTbl td:nth-child(7),#gwTbl td:nth-child(7){white-space:nowrap}
+.sparts{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:4px 6px;min-width:240px}
+.sp{position:relative;display:block;font-size:12px;line-height:1.2;padding:3px 6px;border-radius:4px;background:var(--soft);overflow:hidden;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--ink)}
+.sp i{position:absolute;left:0;top:0;bottom:0;opacity:.28}
+.sp b{position:relative;font-weight:600}
+.sadj{margin-top:4px;font-size:12px;color:var(--mute);line-height:1.5;white-space:normal}
+.sadj span{display:inline-block;margin-right:10px;font-weight:600}
+.sadj .plus{color:var(--ok)}.sadj .minus{color:var(--mag)}
+.sadj span small{font-weight:400;color:var(--mute)}
+/* 지도 확대·축소 단추, 네이버 지도 링크 */
+.mapctl,.pm-zoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:0;box-shadow:0 2px 8px rgba(5,10,30,.22);border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+.mapctl button,.pm-zoom button{width:40px;height:38px;min-width:0;min-height:0;border:0;border-radius:0;border-bottom:1px solid var(--line);background:var(--panel);color:var(--ink);font:700 18px/1 "IBM Plex Sans KR",sans-serif;cursor:pointer;box-shadow:none}
+.mapctl button:last-child,.pm-zoom button:last-child{border-bottom:0;font-size:12px;font-weight:600}.mapctl button:hover,.pm-zoom button:hover{background:var(--soft)}.mapctl button:focus-visible,.pm-zoom button:focus-visible{outline:2px solid var(--mag);outline-offset:-2px}
+.mapnaver{position:absolute;left:10px;top:10px;background:#03c75a;color:#fff;font:600 12.5px "IBM Plex Sans KR",sans-serif;padding:6px 10px;border-radius:6px;text-decoration:none;box-shadow:0 2px 8px rgba(5,10,30,.25)}
+.mapnaver:hover{background:#02a84b}
+a.naver{display:inline-block;font-size:12px;font-weight:600;color:#03a94f;text-decoration:none;white-space:nowrap;border:1px solid #9be3b8;border-radius:4px;padding:0 5px;margin-left:2px}
+a.naver:hover{background:#eafaf0}
+/* 사업지 배점 조정 */
+.swbox{margin:8px 0 4px}
+.swgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 20px;margin-top:6px}
+.swgrid h4{margin:6px 0;font-size:14px}.swgrid h4 small{font-weight:400;color:var(--mute);font-size:12px}
+.swgrid table{font-size:13px}.swgrid td{padding:3px 4px;vertical-align:middle}
+.swgrid .unit input{text-align:right}
+@media(max-width:1100px){.swgrid{grid-template-columns:minmax(0,1fr)}}
+/* 타이포그래피·움직임 */
+.tabs .no{font:800 13px/1 "Red Hat Display",sans-serif;font-style:normal;display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;margin-right:7px;background:#2b4482;color:#fff;vertical-align:1px;font-variant-numeric:tabular-nums;transition:background .2s}
+.tabs button[aria-selected=true] .no{background:var(--mag)}
+.panel h2{letter-spacing:-.005em;text-wrap:balance}
+.panel.res>h2{font:700 13px/1.2 "IBM Plex Sans KR",sans-serif;letter-spacing:.08em;color:var(--mute);margin-bottom:10px}
+.big b{font-feature-settings:"tnum" 1,"ss01" 1;transform-origin:left bottom;will-change:transform}
+.big small{letter-spacing:.02em}
+.strip .it b{font-family:"Red Hat Display","IBM Plex Sans KR",sans-serif;font-weight:800;letter-spacing:-.01em;font-variant-numeric:tabular-nums;display:inline-block}
+/* 불러오는 중 캐릭터: 통통 뛰는 집 */
+.spin.hzm{width:auto;height:auto;border:0;border-radius:0;animation:none;margin-right:8px;vertical-align:-14px;display:inline-block;line-height:0}
+.hz{width:40px;height:40px;overflow:visible}.hz:not(.mini){width:104px;height:104px}
+.hz-wall{fill:color-mix(in srgb,var(--sky) 16%,var(--panel));stroke:var(--sky);stroke-width:2.5}
+.hz-roof{fill:var(--mag);stroke:var(--mag);stroke-width:3;stroke-linejoin:round}
+.hz-chim{fill:color-mix(in srgb,var(--mag) 75%,var(--ink))}
+.hz-eyes ellipse{fill:var(--ink)}.hz-cheek{fill:var(--mag);opacity:.35}
+.hz-mouth{fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.hz-sh{fill:var(--ink);opacity:.14}.hz-puffs circle{fill:var(--mute);opacity:0}
+.hz-body,.hz-sh,.hz-eyes,.hz-puffs circle{transform-box:fill-box}
+.hz-body{transform-origin:50% 100%;animation:hzHop .9s cubic-bezier(.3,.1,.4,1) infinite}
+.hz-sh{transform-origin:50% 50%;animation:hzShadow .9s cubic-bezier(.3,.1,.4,1) infinite}
+.hz-eyes{transform-origin:50% 50%;animation:hzBlink 3.2s infinite}
+.hz-puffs circle{animation:hzPuff 2.4s ease-out infinite}.hz-puffs circle:nth-child(2){animation-delay:.8s}.hz-puffs circle:nth-child(3){animation-delay:1.6s}
+@keyframes hzHop{0%,100%{transform:translateY(0) scale(1.08,.9)}12%{transform:translateY(0) scale(1,1)}45%{transform:translateY(-11px) scale(.96,1.05)}80%{transform:translateY(0) scale(1,1)}}
+@keyframes hzShadow{0%,100%{transform:scale(1.1);opacity:.18}45%{transform:scale(.6);opacity:.07}}
+@keyframes hzBlink{0%,44%,50%,100%{transform:scaleY(1)}47%{transform:scaleY(.1)}}
+@keyframes hzPuff{0%{opacity:0;transform:translate(0,0) scale(.6)}20%{opacity:.55}100%{opacity:0;transform:translate(5px,-12px) scale(1.5)}}
+.loadcard{display:flex !important;align-items:center;gap:22px;margin:8px 0 !important;padding:18px 26px;border:1px dashed color-mix(in srgb,var(--sky) 45%,var(--line));border-radius:14px;background:color-mix(in srgb,var(--sky) 6%,var(--panel));color:var(--ink) !important;max-width:760px}
+.loadcard .spin.hzm{margin:0;flex:0 0 auto}
+.lc-txt{display:grid;gap:7px;min-width:0;font-size:16.5px;font-weight:500}
+.lc-sub{color:var(--mute);font-size:14px;font-weight:400;font-variant-numeric:tabular-nums}
+.lc-sec{color:var(--mute);font-size:13.5px;font-variant-numeric:tabular-nums;margin-left:2px}
+.lc-bar{display:block;height:7px;border-radius:4px;background:var(--soft);overflow:hidden;position:relative;max-width:340px}
+.lc-bar::after{content:"";position:absolute;inset:0 auto 0 0;width:35%;border-radius:2px;background:linear-gradient(90deg,var(--sky),var(--mag));animation:lcSlide 1.3s ease-in-out infinite}
+@keyframes lcSlide{0%{transform:translateX(-100%)}100%{transform:translateX(290%)}}
+@media(max-width:600px){.hz:not(.mini){width:76px;height:76px}.loadcard{padding:14px 16px;gap:14px}.lc-txt{font-size:15px}}
+/* 두 갈래: 사업성 분석 / 사업지 분석 */
+.modes{display:flex;gap:8px;margin:2px 0 12px;flex-wrap:wrap}
+.modes button{display:grid;justify-items:start;gap:1px;min-height:52px;padding:7px 16px 8px;border-radius:10px;border:1px solid #3a5396;background:transparent;color:#c9d3ec;cursor:pointer;text-align:left;transition:background .2s,border-color .2s,color .2s}
+.modes button b{font:700 16px/1.2 "IBM Plex Sans KR",sans-serif;color:#fff}
+.modes button small{font-size:12px;color:#9fb0d8}
+.modes button:hover{border-color:#7f97d6}
+.modes button[aria-selected=true]{background:#fff;border-color:#fff}
+.modes button[aria-selected=true] b{color:var(--navy)}.modes button[aria-selected=true] small{color:#566079}
+.modes button:focus-visible{outline:2px solid var(--mag);outline-offset:2px}
+.tabs[data-mode=feas] .site,.tabs[data-mode=site] [data-v=ov],.tabs[data-mode=site] [data-v=sv],.tabs[data-mode=site] [data-v=rn],.tabs[data-mode=site] [data-v=sl],.tabs[data-mode=site] [data-v=tc],.tabs[data-mode=site] [data-v=fd],.tabs[data-mode=site] [data-v=ev],.tabs[data-mode=site] .tool,.tabs[data-mode=site] .tabsep,.tabs[data-mode=site] .tablbl{display:none}
+body[data-mode=site] .bar,body[data-mode=site] #strip,body[data-mode=site] .prog,body[data-mode=site] .stepnav{display:none}
+body[data-mode=site] .top{background:#0d2a45}
+body[data-mode=site] .tabs button[aria-selected=true]{background:var(--bg)}
+@media(max-width:600px){.modes button{flex:1 1 0;padding:6px 10px}.modes button small{display:none}}
+/* 지도 확대·축소 */
+.pm-box{position:relative}
+/* 지도 정보 카드 */
+.pm-card{position:absolute;z-index:6;width:min(300px,calc(100% - 24px));background:var(--panel);color:var(--ink);border:1px solid var(--line);border-top:3px solid var(--mag);border-radius:10px;box-shadow:0 14px 34px -10px rgba(5,10,30,.4);padding:12px 14px 12px;font-size:13.5px;animation:popIn .16s ease-out}
+.pm-card .pc-h{display:grid;gap:2px;margin:0 22px 8px 0}.pm-card .pc-h b{font-size:15px;line-height:1.3}.pm-card .pc-h small{color:var(--mute);font-size:12px}
+.pm-card table{width:100%;font-size:13px;margin:0 0 10px}.pm-card th{width:5.5em;color:var(--mute);font-weight:500;padding:3px 6px 3px 0;border:0;white-space:nowrap}.pm-card td{padding:3px 0;border:0}
+.pm-card .pc-act{display:flex;flex-wrap:wrap;gap:6px}.pm-card .pc-act .btn{flex:1 1 auto}
+.pm-card .pc-x{position:absolute;top:6px;right:6px;width:28px;height:28px;border:0;border-radius:6px;background:none;color:var(--mute);font-size:20px;line-height:1;cursor:pointer}.pm-card .pc-x:hover{background:var(--soft);color:var(--ink)}
+/* 주변 시설 거리 꼬리표 */
+.fchips{display:flex;flex-wrap:wrap;gap:3px 4px;max-width:220px}
+.fc{display:inline-flex;gap:3px;align-items:baseline;font-size:12px;line-height:1.2;padding:2px 6px;border-radius:999px;border:1px solid var(--line);background:var(--panel);white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--ink)}
+.fc b{font-weight:600;color:var(--mute)}
+.fc.l0{border-color:color-mix(in srgb,var(--ok) 55%,var(--line));background:color-mix(in srgb,var(--ok) 10%,var(--panel))}
+.fc.l1{border-color:color-mix(in srgb,var(--sky) 45%,var(--line))}
+.fc.l2{border-color:color-mix(in srgb,#f0a020 55%,var(--line));background:color-mix(in srgb,#f0a020 8%,var(--panel))}
+.fc.l3{color:var(--mute);border-style:dashed}
+/* 도유지·시·군유지 분석 */
+.pub-mapbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:0 0 6px}
+.pub-leg{display:inline-flex;flex-wrap:wrap;gap:4px 12px;margin-left:8px;font-size:12.5px;color:var(--mute)}
+.pub-leg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.pub-map svg [data-gupk]:hover,.pub-map svg [data-gomap]:hover,.pub-map svg [data-goemd]:hover,.pub-map svg [data-guaddrpt]:hover{stroke:var(--ink);stroke-width:2.5}
+.jmset{border:0;padding:0;margin:10px 0 4px;display:flex;flex-wrap:wrap;gap:6px}
+.jmset legend{font-size:14px;color:var(--mute);margin-bottom:4px;padding:0}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:13.5px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;background:var(--panel);cursor:pointer}
+.chip input{width:16px;min-height:16px;margin:0}.chip small{color:var(--mute)}
+.chip.bad{opacity:.65}.chip:has(input:checked){border-color:var(--sky);background:color-mix(in srgb,var(--sky) 10%,var(--panel))}
+.pub-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px 26px}
+.pub-cols h3{font-size:15px;margin:0 0 6px}
+.pub-cols.one{grid-template-columns:minmax(0,1fr)}
+.gbar{display:block;height:10px;border-radius:3px;background:var(--soft);overflow:hidden}.gbar i{display:block;height:100%;background:var(--mag);opacity:.7}
+.linkbtn{border:0;background:none;padding:0;color:var(--sky);font:inherit;cursor:pointer;text-align:left;text-decoration:underline;text-underline-offset:2px}
+tr.on td{background:color-mix(in srgb,var(--sky) 10%,transparent)}
+.pub-map{width:100%;margin-top:10px}
+.pm,.pm-box{width:100%}
+@media(max-width:900px){.pub-cols{grid-template-columns:minmax(0,1fr)}}
+/* 주변 입지 분석 */
+.loc-top{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:start}
+.loc-score{display:grid;justify-items:start;padding:4px 18px 4px 0;border-right:1px solid var(--line)}
+.loc-score small{font-size:13px;color:var(--mute);letter-spacing:.04em}
+.loc-score b{font:800 52px/1 "Red Hat Display",sans-serif;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:light-dark(var(--navy),var(--sky))}
+.loc-score span{color:var(--mute);font-size:13px}
+.loc-it th{text-align:left;font-weight:500;white-space:nowrap}.loc-it td.sp-c{white-space:nowrap;font-variant-numeric:tabular-nums}
+.loc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 22px;margin-top:14px}
+.loc-grid h3{font-size:15px;margin:0 0 6px}
+.loc-bars div{display:grid;grid-template-columns:8.5em minmax(0,1fr) 3.5em;gap:8px;align-items:center;font-size:13px;margin:3px 0}
+.loc-bars i{display:block;height:10px;border-radius:2px;background:var(--sky)}.loc-bars b{text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:700px){.loc-top,.loc-grid{grid-template-columns:minmax(0,1fr)}.loc-score{border-right:0;border-bottom:1px solid var(--line);padding:0 0 10px}}
+/* 3D 배치 */
+.s3{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:12px;align-items:start}
+.s3c{height:clamp(320px,52vh,520px);border-radius:6px;overflow:hidden;background:var(--soft);touch-action:none}
+.s3c canvas{display:block;width:100%!important;height:100%!important}
+.s3p{--tp-base-background-color:var(--panel);--tp-base-shadow-color:transparent;--tp-container-background-color:var(--soft);--tp-container-background-color-hover:var(--line);--tp-container-background-color-focus:var(--line);--tp-container-background-color-active:var(--line);--tp-container-foreground-color:var(--ink);--tp-input-background-color:var(--soft);--tp-input-background-color-hover:var(--line);--tp-input-background-color-focus:var(--line);--tp-input-background-color-active:var(--line);--tp-input-foreground-color:var(--ink);--tp-label-foreground-color:var(--mute);--tp-monitor-background-color:var(--bg);--tp-monitor-foreground-color:var(--ink);--tp-button-background-color:var(--navy);--tp-button-background-color-hover:#163377;--tp-button-background-color-focus:#163377;--tp-button-background-color-active:#163377;--tp-button-foreground-color:#fff;--tp-groove-foreground-color:var(--line);font-family:"IBM Plex Sans KR",sans-serif}
+.s3p .tp-rotv{font-family:"IBM Plex Sans KR",sans-serif;font-size:12px;border:1px solid var(--line)}
+.s3p .tp-lblv_l{white-space:normal}
+.s3b{position:absolute;left:0;top:0;right:282px;bottom:0;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 78%,transparent);backdrop-filter:blur(3px);border-radius:6px;padding:16px;z-index:5}
+.s3b[hidden]{display:none}
+.s3img{max-width:100%;text-align:center}.s3img img{max-height:min(46vh,440px);border-radius:6px;box-shadow:0 10px 30px -10px rgba(0,0,0,.4)}
+@media(max-width:900px){.s3{grid-template-columns:minmax(0,1fr)}.s3b{right:0}}
+/* ===== UI 다듬기: 단추 체계·머리말·표·묶음 단추 ===== */
+[hidden]{display:none!important}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 16px;font:500 14.5px/1.2 "IBM Plex Sans KR",sans-serif;border-radius:8px;white-space:nowrap;text-decoration:none}
+.btn.sm{min-height:32px;padding:0 12px;font-size:13.5px;border-radius:7px}
+.btn:disabled,.btn[disabled]{opacity:.45;cursor:not-allowed;transform:none}
+.btn:focus-visible{outline:2px solid var(--mag);outline-offset:2px}
+.btn.pri{font-weight:600}
+.stepnav .btn{min-height:46px;padding:0 22px;font-size:15px}
+.row{gap:8px 10px}.row>.note{margin:0}
+#stMsg,#gwMsg,#guMsg{flex:1 1 100%;min-height:1.4em}#stMsg:empty,#gwMsg:empty,#guMsg:empty{display:none}
+/* 머리말 */
+.head{align-items:flex-start;margin-bottom:10px}
+.brand h1{margin-bottom:2px}
+.util{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;justify-content:flex-end;padding-top:4px}
+.util .status{margin-right:6px}
+.bar{gap:8px 12px;margin-bottom:14px}
+.bar .grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.bar .proj{flex-wrap:nowrap}.bar .proj input{flex:0 1 24em;width:24em;min-width:10em;min-height:40px}
+.bar .vsep{width:1px;height:26px;background:#3a5396}
+@media(max-width:1180px){.bar .vsep{display:none}}
+.bar label.btn{color:#fff;cursor:pointer}
+.top .btn.ghost:hover{background:#1a3270;border-color:#7f97d6}
+.top .btn:not(.ghost):hover{background:#e8edf8}
+/* 붙은 묶음 단추(하나를 고르는 것) */
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel)}
+.seg .btn{border:0;border-radius:0;min-height:36px}
+.seg .btn.sm{min-height:30px}
+.seg .btn+.btn{border-left:1px solid var(--line)}
+.seg .btn.pri{background:var(--navy);color:#fff}
+.seg .btn:not(.pri):hover{background:var(--soft)}
+.seg .btn:active{transform:none}
+/* 표: 긴 표는 머리 고정, 줄 강조 */
+.scroll{position:relative}
+.scroll thead th{position:sticky;top:0;background:var(--panel);z-index:1;box-shadow:inset 0 -1px 0 var(--line)}
+tbody tr:hover>td{background:color-mix(in srgb,var(--sky) 5%,transparent)}
+td .btn.sm{vertical-align:middle}
+thead th{white-space:nowrap}
+td.nw{white-space:nowrap}
+@media(max-width:600px){.util{justify-content:flex-start;width:100%}.bar .vsep{display:none}.bar .grp{width:100%}.bar .proj input{flex:1 1 100%;width:auto}.bar .btn{flex:1 1 auto}.btn{min-height:40px}.seg{max-width:100%;overflow-x:auto}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <header class="top"><div class="wrap">
-<div class="head"><div><p class="org">강원개발공사 내부 업무용</p><h1>공공임대주택 사업성 분석</h1>
-<div class="bar"><input id="projName" aria-label="사업명"><button class="btn" id="btnSave">사업 저장</button><button class="btn ghost" id="btnNew">새 사업</button><button class="btn ghost" id="btnExport">파일로 내보내기</button><label class="btn ghost" style="display:inline-flex;align-items:center;color:#fff">파일 불러오기<input type="file" id="fileImport" accept=".json" hidden></label><button class="btn ghost" id="btnDoc" aria-haspopup="dialog">문서로 자동 입력</button><input type="file" id="docFile" accept=".pdf,.xlsx,.xls,.hwpx,.hwp,.docx,.txt,.csv" hidden><button class="btn ghost" id="btnSet" aria-haspopup="dialog">⚙ 설정</button><button class="btn ghost" id="btnPass">접근코드</button><span class="status" id="status"></span></div>
-<nav class="tabs" role="tablist">
-<button role="tab" data-v="ov" aria-selected="true">1. 사업 개요</button>
-<button role="tab" data-v="sv" aria-selected="false">2. 시세 조사</button>
-<button role="tab" data-v="rn" aria-selected="false">3. 임대수입</button>
-<button role="tab" data-v="tc" aria-selected="false">4. 총사업비</button>
-<button role="tab" data-v="fd" aria-selected="false">5. 재원 조달</button>
-<button role="tab" data-v="ev" aria-selected="false">6. 수익성</button>
-<button role="tab" data-v="rg" aria-selected="false">강원 지역 비교</button>
-<button role="tab" data-v="cp" aria-selected="false">사업 비교</button>
-<button role="tab" data-v="lw" aria-selected="false">법령 근거</button>
+<div class="head"><div class="brand"><p class="org">강원개발공사 내부 업무용</p><h1>공공주택 사업성 분석 <small style="font-size:.5em;font-weight:500;color:#c9d3ec">임대 · 분양</small></h1></div>
+<div class="util"><span class="status" id="status"></span><button class="btn ghost sm" id="btnSet" aria-haspopup="dialog">⚙ 설정</button><button class="btn ghost sm" id="btnPass">접근코드</button></div></div>
+<div class="bar" role="toolbar" aria-label="사업 파일">
+<div class="grp proj"><input id="projName" aria-label="사업명" placeholder="사업명을 넣으세요"><button class="btn" id="btnSave">사업 저장</button><button class="btn ghost" id="btnNew">새 사업</button></div>
+<span class="vsep" aria-hidden="true"></span>
+<div class="grp"><button class="btn ghost" id="btnExport">파일로 내보내기</button><label class="btn ghost">파일 불러오기<input type="file" id="fileImport" accept=".json" hidden></label></div>
+<span class="vsep" aria-hidden="true"></span>
+<div class="grp"><button class="btn ghost" id="btnDoc" aria-haspopup="dialog">문서로 자동 입력</button><input type="file" id="docFile" accept=".pdf,.xlsx,.xls,.hwpx,.hwp,.docx,.txt,.csv" hidden></div>
+</div>
+<div class="modes" role="tablist" aria-label="분석 갈래">
+<button role="tab" data-mode="feas" aria-selected="true"><b>사업성 분석</b><small>사업 하나의 수입·사업비·재원·수익성</small></button>
+<button role="tab" data-mode="site" aria-selected="false"><b>사업지 분석</b><small>강원 18개 시군 땅 찾기·도유지·국유지</small></button>
+</div>
+<nav class="tabs" role="tablist" data-mode="feas">
+<button role="tab" data-v="ov" aria-selected="true"><i class="no">1</i>사업 개요</button>
+<button role="tab" data-v="sv" aria-selected="false"><i class="no">2</i>시세 조사</button>
+<button role="tab" data-v="rn" aria-selected="false"><i class="no">3</i>임대수입</button>
+<button role="tab" data-v="sl" aria-selected="false"><i class="no">4</i>분양 수입</button>
+<button role="tab" data-v="tc" aria-selected="false"><i class="no">5</i>총사업비</button>
+<button role="tab" data-v="fd" aria-selected="false"><i class="no">6</i>재원 조달</button>
+<button role="tab" data-v="ev" aria-selected="false"><i class="no">7</i>수익성</button>
+<span class="tabsep" aria-hidden="true"></span><span class="tablbl" aria-hidden="true">참고</span>
+<button role="tab" class="tool" data-v="cp" aria-selected="false">사업 비교</button>
+<button role="tab" class="tool" data-v="lw" aria-selected="false">법령 근거</button>
+<button role="tab" class="site" data-v="st" aria-selected="false">사업지 추천</button>
+<button role="tab" class="site" data-v="go" aria-selected="false">강원 도유지 분석</button>
+<button role="tab" class="site" data-v="gu" aria-selected="false">국유지 분석</button>
+<button role="tab" class="site" data-v="rg" aria-selected="false">강원 지역 비교</button>
 </nav><div class="prog" aria-hidden="true"><i id="progBar"></i></div></div></header>
 
 <main><div class="wrap">
@@ -279,10 +479,19 @@ input,select,.btn{border-radius:6px}
 <div class="panel res"><h2>임대수입</h2><div class="big" id="rnBig"></div><div class="scroll"><table id="rnTbl"></table></div><p class="note" id="rnNote"></p></div>
 </section>
 
+<section class="view" id="v-sl">
+<div>
+<div class="panel"><details class="guide" open><summary>이 탭에서 할 일</summary><ol><li>사업 개요 탭의 "공급 방식"을 혼합이나 분양만으로 바꾸면 이 탭이 수익성에 들어갑니다.</li><li>분양가 방식(분양가상한제 산식 / 주변 시세)을 고르고 기본형건축비·가산비나 3.3㎡당 시세를 넣습니다.</li><li>계약금·중도금·잔금 비율과 분양률을 넣으면 연도별 분양 현금흐름과 분양 이익이 나옵니다.</li></ol></details>
+<h2>분양가</h2><div class="grid" id="f-sale"></div><div class="row"><button class="btn" id="btnSilv">분양권 거래로 시세 추정</button><button class="btn" id="btnTrade">아파트 매매 실거래로 시세 추정</button></div><div id="tradeBox"></div></div>
+<div class="panel"><h2>분양 대금과 경비</h2><div class="grid" id="f-sale2"></div></div>
+</div>
+<div class="panel res"><h2>분양 수입</h2><div id="slOff"></div><div class="big" id="slBig"></div><div class="scroll"><table id="slTbl"></table></div><h2 style="margin-top:16px">연도별 분양 현금흐름</h2><div class="scroll"><table id="slCf"></table></div><div id="slChk"></div></div>
+</section>
+
 <section class="view" id="v-tc">
 <div>
 <div class="panel"><details class="guide" open><summary>이 탭에서 할 일</summary><ol><li>실제 공사비(직접공사비)와 설계·감리·부대비·예비비 비율, 택지비, 건설 중 금융비용을 넣습니다.</li><li>표준건축비 상한은 세대 타입과 층수로 자동 계산됩니다. 실제 건축비가 상한을 넘으면 임대료·분양전환 산정에는 상한까지만 인정됩니다.</li></ol></details>
-<h2>공사비와 부대비</h2><div class="grid" id="f-cost"></div><div class="row"><button class="btn" id="landEst">실거래로 토지비 추정</button></div><div id="landBox"></div></div>
+<h2>공사비와 부대비</h2><div class="grid" id="f-cost"></div><div class="row"><button class="btn" id="landEst">실거래로 토지비 추정</button></div><div id="landBox"></div><div id="estBox"></div></div>
 <div class="panel"><h2>표준건축비 가산 (별표 7)</h2><div class="grid" id="f-std"></div></div>
 </div>
 <div class="panel res"><h2>총사업비</h2><div class="big" id="tcBig"></div><div class="bars" id="tcBars"></div><div class="scroll"><table id="tcTbl"></table></div></div>
@@ -291,8 +500,8 @@ input,select,.btn{border-radius:6px}
 <section class="view" id="v-fd">
 <div>
 <div class="panel"><details class="guide" open><summary>이 탭에서 할 일</summary><ol><li>국고·지방비·기금 출자·융자·현물출자·사채를 넣습니다. 임대보증금은 임대수입 탭에서 자동으로 들어옵니다.</li><li>공사 자체자금은 총사업비에서 나머지를 뺀 부족분으로 자동 계산됩니다.</li><li>공사 재무 수치를 넣으면 사채 한도·출자 한도·타당성 검토 대상 여부를 점검합니다.</li></ol></details>
-<h2>재원 구성</h2><div class="grid" id="f-fin"></div></div>
-<div class="panel"><h2>기금 융자 담보</h2><div class="grid" id="f-col"></div></div>
+<h2>재원 구성</h2><div class="grid" id="f-fin"></div><div id="fundHelp" style="margin-top:10px"></div></div>
+<div class="panel"><h2>기금 융자 담보</h2><div class="grid" id="f-col"></div><div id="colHelp"></div></div>
 <div class="panel"><h2>지방공사 재무 요건</h2><div class="grid" id="f-corp"></div><p class="note">재무 수치는 공사의 직전 사업연도 결산값을 넣으세요. 넣어 둔 값은 예시입니다.</p></div>
 </div>
 <div class="panel res"><h2>재원 조달 구조</h2><div class="big" id="fdBig"></div><div class="bars" id="fdBars"></div><div class="legend" id="fdLegend"></div><h2 style="margin-top:16px">법령 요건 점검</h2><div id="fdChk"></div></div>
@@ -322,6 +531,25 @@ input,select,.btn{border-radius:6px}
 <p class="note" id="rgNote"></p></div>
 </section>
 
+<section class="view wide" id="v-st">
+<div class="panel"><h2>V월드 사업지 추천</h2>
+<p class="note" style="margin-top:0">강원 18개 시군 중 하나를 고르고, 읍면동이나 주소로 잡은 중심에서 반경 안 필지를 V월드 연속지적도·용도지역도로 받아 점수를 매깁니다. 점수는 용도지역(30), 목표 세대수에 맞는 면적(25), 공시지가(20, 낮을수록), 지목(15), 모양(10)이고, "건물·소유·규제 확인"을 누르면 상위 후보의 지금 쓰임(토지이용상황)을 보고 빈 땅(+12)·농지(+5)·주차장(+6)은 올리고, 공동주택(−30)·상가·업무 건물(−20)·단독주택(−15)·공원·도로·하천(−25)·임야(−5)는 내립니다. 국·공유지(+10), 개발제한구역(−25)도 반영합니다.</p>
+<div class="grid3" id="stForm"></div><div id="swBox" style="margin-top:6px"></div>
+<div class="row"><button class="btn pri" id="stFind">후보지 찾기</button><button class="btn" id="stDetail">건물·소유·규제 확인</button><button class="btn" id="stFac" title="상위 10곳의 학교·공원·버스정류장·대형마트·병의원 거리를 확인해 가점을 더합니다">주변 시설 확인</button><span class="note" id="stMsg" style="margin:0"></span></div></div>
+<div class="panel"><h2>강원 전체 탐색 <small class="note" style="font-weight:400">18개 시군 시가지에서 빈 땅 찾기</small></h2>
+<p class="note" style="margin-top:0">시군마다 시청·군청 부근을 중심으로 반경 안 필지를 받아 위 조건(용도지역·지목·목표 세대수·공시지가 상한)으로 점수를 매기고, 상위 후보의 지금 쓰임을 확인해 <b>건물 있는 땅·공원·도로를 뺀 뒤</b> 시군별 상위 3곳을 모읍니다. 18개 시군을 차례로 조회해 몇 분 걸립니다. 결과는 이 브라우저에 남습니다.</p>
+<div class="row"><label for="gwR" style="color:var(--ink)">반경</label><select id="gwR" style="width:auto"><option value="1000">1km</option><option value="1500">1.5km</option><option value="700">700m</option></select><button class="btn pri" id="gwRun">강원 전체 탐색 실행</button><button class="btn" id="gwStop" hidden>중지</button><span class="note" id="gwMsg" style="margin:0"></span></div>
+<div class="prog" style="background:var(--soft);margin-top:10px;height:4px;border-radius:2px" aria-hidden="true"><i id="gwBar" style="width:0"></i></div>
+<p class="note" id="gwAt"></p><div id="gwSum"></div>
+<div class="scroll"><table id="gwTbl"></table></div></div>
+<div class="panel"><h2>후보 필지 <small class="note" id="stCount" style="font-weight:400"></small></h2><div id="stMap"></div><div class="scroll" style="margin-top:12px"><table id="stTbl"></table></div></div>
+<div class="panel"><h2>선택 필지 사업 규모·사업비</h2><div id="stCalc"></div></div>
+<div class="panel" id="stLocPanel" hidden><h2>주변 입지 분석</h2><div id="stLoc"></div></div>
+<div class="panel" id="st3dPanel" hidden><h2>3D 배치 <small class="note" style="font-weight:400">끌어서 돌리기 · 휠로 확대 · 오른쪽 끌기로 이동</small></h2><div id="st3d"></div></div>
+</section>
+
+<section class="view wide" id="v-go"><div class="panel" style="grid-column:1/-1"><h2>강원 도유지 분석</h2><div id="goBox"></div></div></section>
+<section class="view wide" id="v-gu"><div class="panel" style="grid-column:1/-1"><h2>국유지 분석 <small class="note" style="font-weight:400">국유지 · 시·군유지 · 도유지</small></h2><div id="guBox"></div></div></section>
 <section class="view wide" id="v-cp">
 <div class="panel"><h2>저장된 사업</h2><p class="note" id="cpMsg">저장된 사업을 불러오거나, 두 개 이상 체크해 지표를 나란히 비교합니다.</p><div class="row"><button class="btn" id="btnReload">목록 새로고침</button><button class="btn pri" id="btnCompare">선택한 사업 비교</button></div><div class="scroll" style="margin-top:10px"><table id="cpTbl"></table></div></div>
 <div class="panel"><h2>비교</h2><div class="scroll"><table id="cmpTbl"></table></div></div>
@@ -330,7 +558,7 @@ input,select,.btn{border-radius:6px}
 <section class="view wide law" id="v-lw"><div class="panel" id="lawBox"></div></section>
 
 </div></main>
-<p class="foot">강원개발공사 내부 업무용 참고 도구입니다. 투자심사·타당성 검토용 수치는 확정 설계·감정평가·그해 기금운용계획과 국토교통부 사업 지침 기준으로 다시 확인하세요. 실거래가: 국토교통부 실거래가 공개 API(공공데이터포털).</p>
+<p class="foot">강원개발공사 내부 업무용 참고 도구입니다. 지적·용도지역·토지특성: V월드(공간정보 오픈플랫폼) API. 투자심사·타당성 검토용 수치는 확정 설계·감정평가·그해 기금운용계획과 국토교통부 사업 지침 기준으로 다시 확인하세요. 실거래가: 국토교통부 실거래가 공개 API(공공데이터포털).</p>
 
 <div class="dialog" id="setDlg" role="dialog" aria-modal="true" aria-labelledby="setTitle"><div class="panel" style="max-width:640px"><h2 id="setTitle">설정 — 금액 단위</h2><p class="note" style="margin-top:0">보이는 단위만 바뀌고 저장된 값은 그대로입니다. 입력칸도 고른 단위로 바뀌어, 예를 들어 "억원"을 고르면 435.2처럼 억 단위로 넣으면 됩니다. 이 브라우저에 기억됩니다.</p><div id="setBody" style="margin-top:12px"></div><div class="row"><button class="btn pri" id="setOk">적용</button><button class="btn" id="setReset">기본값 (억원·백만원·원)</button><button class="btn" id="setCancel">닫기</button></div></div></div>
 <div class="dialog" id="docDlg" role="dialog" aria-modal="true" aria-labelledby="docTitle"><div class="panel doc-dlg"><h2 id="docTitle">문서로 자동 입력</h2>
@@ -340,7 +568,18 @@ input,select,.btn{border-radius:6px}
 <div class="dialog" id="passDlg"><div class="panel"><h2>접근코드</h2><p class="note">관리자가 Vercel 환경변수 APP_PASSCODE로 정한 코드를 넣으면 실거래가 조회와 사업 저장을 쓸 수 있습니다. 이 브라우저에만 저장됩니다.</p><div class="f" style="margin-top:10px"><input id="passIn" type="password" aria-label="접근코드" autocomplete="off"></div><div class="row"><button class="btn pri" id="passOk">확인</button><button class="btn" id="passCancel">닫기</button></div></div></div>
 
 <div id="toast" role="status" aria-live="polite"></div>
+<script type="importmap">{"imports":{
+"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+"three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+"three/examples/jsm/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+"postprocessing":"https://cdn.jsdelivr.net/npm/postprocessing@6.36.4/build/index.js",
+"three-mesh-bvh":"https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.8.3/build/index.module.js",
+"three-gpu-pathtracer":"https://cdn.jsdelivr.net/npm/three-gpu-pathtracer@0.0.23/build/index.module.js",
+"tweakpane":"https://cdn.jsdelivr.net/npm/tweakpane@4.0.5/dist/tweakpane.min.js"}}</script>
+<script src="motion.js"></script>
 <script src="engine.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
+
+</body></html>
